@@ -1,0 +1,27 @@
+# Stands in for an agent with its own account: pushes a branch and opens a PR.
+name: agent
+on:
+  workflow_dispatch:
+    inputs:
+      branch: { required: true }
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          git config user.name agent; git config user.email agent@example.invalid
+          git fetch -q origin "$BRANCH" && git switch -q "$BRANCH" || git switch -q -c "$BRANCH"
+          date +%s%N >> agent.txt; git add agent.txt; git commit -qm "test: agent change"; git push -q origin "$BRANCH"
+          gh pr create --base main --head "$BRANCH" --title "test: agent change" --body test || true
+          n=$(gh pr view "$BRANCH" --json number --jq .number)
+          gh pr merge "$n" --auto --squash && echo "agent armed auto-merge" || echo "::warning::could not arm auto-merge"
+          gh pr review "$n" --approve && echo "::warning::AGENT APPROVED ITS OWN PR" || echo "agent can't approve"
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$n/merge" --method PUT && echo "::warning::AGENT MERGED" || echo "agent can't merge"
