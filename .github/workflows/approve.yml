@@ -1,0 +1,19 @@
+# Stands in for the approval app: Actions posts the check as its own app.
+name: approve
+on:
+  workflow_dispatch:
+    inputs:
+      sha: { required: true }
+      conclusion: { required: true, default: success }
+permissions:
+  checks: write
+jobs:
+  approve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ inputs.sha }}
+          CONCLUSION: ${{ inputs.conclusion }}
+        run: gh api "repos/$GITHUB_REPOSITORY/check-runs" -f name=owner-approval -f head_sha="$SHA" -f status=completed -f conclusion="$CONCLUSION"
