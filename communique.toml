@@ -1,0 +1,3 @@
+[release]
+version_command = "release-trial/bump.sh"
+checks = ["test"]
