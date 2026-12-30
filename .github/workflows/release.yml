@@ -157,6 +157,13 @@ jobs:
     permissions:
       contents: read
     steps:
+      # A newer commit on the branch is merged by its own run, once tested.
+      - name: Stop if the branch has a newer commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)
+          [ "$head" = "$GITHUB_SHA" ] || { echo "::error::$GITHUB_REF_NAME is now at $head"; exit 1; }
       # With the built-in token, the merge would get no checks on main, and the
       # next release couldn't start from it.
       - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
