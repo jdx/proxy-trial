@@ -4,6 +4,7 @@ description = "Says hello. Only exists to test releases"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
 repository.workspace = true
 # Nothing goes to crates.io until the names are decided.
 publish = false
