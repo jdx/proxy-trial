@@ -1,0 +1,21 @@
+name: release-trial-command
+on:
+  workflow_dispatch:
+    inputs:
+      args: { required: true, type: choice, options: ["start", "finish"] }
+permissions: {}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: { contents: write, pull-requests: write, checks: read, statuses: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { fetch-depth: 0, persist-credentials: false }
+      - run: cargo install --git https://github.com/jdx/communique --rev 2f48e27ad103666dfc8236c1472f746381f9eced --locked --debug
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ARGS: ${{ inputs.args }}
+        run: |
+          git config user.name trial; git config user.email trial@example.invalid
+          communique release "$ARGS" --json

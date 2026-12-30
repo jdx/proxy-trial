@@ -1,0 +1,20 @@
+# Publishes a GitHub release without any files, from the release branch.
+name: release-trial-publish
+on:
+  push:
+    branches: ["release/**"]
+permissions: {}
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          test ! -e release-trial/fail
+          v=$(cat release-trial/version.txt)
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$v" --silent; then echo "v$v exists"; exit 0; fi
+          gh release create "v$v" --target "$GITHUB_SHA" --title "trial $v" --notes "Trial, contains nothing"
