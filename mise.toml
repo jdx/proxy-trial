@@ -25,7 +25,7 @@ depends = ["build"]
 run = [
     "./target/debug/proxy-trial usage > proxy-trial.usage.kdl",
     "rm -rf docs/cli && mkdir -p docs/cli",
-    "usage generate markdown --multi -f proxy-trial.usage.kdl --out-dir docs/cli --url-prefix /cli",
+    "usage generate markdown --multi -f proxy-trial.usage.kdl --out-dir docs/cli --url-prefix .",
 ]
 
 [tasks."render:check"]

@@ -15,6 +15,7 @@ env:
 
 jobs:
   # A resolved conflict pushes to the branch again, after the release is out.
+  # That push only runs the tests and then merges the release back.
   plan:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -37,7 +38,6 @@ jobs:
 
   test:
     needs: plan
-    if: needs.plan.outputs.publish == 'true'
     permissions:
       contents: read
     uses: ./.github/workflows/ci.yml
@@ -126,6 +126,11 @@ jobs:
             "$bin" completion "$shell" > "dist/proxy-trial.$shell"
           done
           mise x -- git-cliff --tag "$TAG" --unreleased --strip all > "$RUNNER_TEMP/notes.md"
+          # A run that failed halfway may have left a draft. Only the tag tells
+          # that a release is out, so a draft can go.
+          drafts=$(gh api --paginate "repos/$GH_REPO/releases" \
+            --jq '.[] | select(.draft and .tag_name == env.TAG) | .id')
+          for id in $drafts; do gh api --method DELETE "repos/$GH_REPO/releases/$id"; done
           gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "$TAG" \
             --notes-file "$RUNNER_TEMP/notes.md" dist/*
       - uses: jdx/packslip@0143771ed20a611e46ce3df90b8a60655a75af0b # v1.12.2
@@ -142,7 +147,11 @@ jobs:
       - run: gh release edit "$TAG" --draft=false
 
   finish:
-    needs: publish
+    needs: [plan, test, publish]
+    if: >-
+      !cancelled() && needs.test.result == 'success' &&
+      (needs.publish.result == 'success' ||
+      (needs.publish.result == 'skipped' && needs.plan.outputs.publish == 'false'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

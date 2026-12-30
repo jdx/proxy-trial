@@ -11,5 +11,5 @@
 
 ## Subcommands
 
-- [`proxy-trial hello [NAME]`](/cli/hello.md)
-- [`proxy-trial completion <SHELL>`](/cli/completion.md)
+- [`proxy-trial hello [NAME]`](./hello.md)
+- [`proxy-trial completion <SHELL>`](./completion.md)
