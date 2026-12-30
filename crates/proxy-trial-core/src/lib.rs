@@ -6,7 +6,8 @@
 /// assert_eq!(proxy_trial_core::greeting("oak"), "Hello, oak!");
 /// ```
 pub fn greeting(name: &str) -> String {
-    let name = name.trim();
+    // "oak!" shouldn't be greeted with two exclamation marks.
+    let name = name.trim().trim_end_matches('!');
     let name = if name.is_empty() { "world" } else { name };
     format!("Hello, {name}!")
 }
@@ -18,6 +19,11 @@ mod tests {
     #[test]
     fn greets_by_name() {
         assert_eq!(greeting(" oak "), "Hello, oak!");
+    }
+
+    #[test]
+    fn keeps_one_exclamation_mark() {
+        assert_eq!(greeting("oak!"), "Hello, oak!");
     }
 
     #[test]
