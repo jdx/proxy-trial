@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Publishes the crates that crates.io doesn't have yet, so it can be repeated.
+set -euo pipefail
+
+version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
+args=()
+# The program needs the library, so cargo gets both at once and sorts them.
+for crate in proxy-trial-core proxy-trial; do
+  status=$(curl -sS --retry 3 -o /dev/null -w '%{http_code}' -A "$GITHUB_REPOSITORY" \
+    "https://crates.io/api/v1/crates/$crate/$version")
+  case $status in
+    200) echo "$crate $version is there already" ;;
+    404) args+=(--package "$crate") ;;
+    *) echo "crates.io answered $status for $crate" >&2 && exit 1 ;;
+  esac
+done
+[ ${#args[@]} -gt 0 ] || exit 0
+cargo publish --locked "${args[@]}" "$@"

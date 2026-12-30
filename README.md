@@ -2,8 +2,8 @@
 
 A small Rust program that says hello. It only exists to test release automation,
 such as [communique's release branches](https://communique.jdx.dev/guide/release-branches),
-before other repositories use it. Don't depend on it: releases, tags and history
-here can be nonsense.
+before other repositories use it. Don't depend on it: its releases, tags and
+history only serve as tests.
 
 ```sh
 proxy-trial hello oak

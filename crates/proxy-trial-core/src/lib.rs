@@ -7,7 +7,9 @@
 /// ```
 pub fn greeting(name: &str) -> String {
     // "oak!" shouldn't be greeted with two exclamation marks.
-    let name = name.trim().trim_end_matches('!');
+    let name = name
+        .trim()
+        .trim_end_matches(|c: char| c == '!' || c.is_whitespace());
     let name = if name.is_empty() { "world" } else { name };
     format!("Hello, {name}!")
 }
@@ -24,6 +26,7 @@ mod tests {
     #[test]
     fn keeps_one_exclamation_mark() {
         assert_eq!(greeting("oak!"), "Hello, oak!");
+        assert_eq!(greeting("oak ! !"), "Hello, oak!");
     }
 
     #[test]
