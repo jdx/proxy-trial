@@ -4,6 +4,7 @@ description = "Greetings for proxy-trial, a program that only exists to test rel
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
 repository.workspace = true
 # Nothing goes to crates.io until the names are decided.
 publish = false
