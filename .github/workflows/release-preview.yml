@@ -1,0 +1,15 @@
+name: release-preview
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  confirm-preview:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    environment: release-preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Record the preview
+        run: echo "Preview job ran for $GITHUB_SHA. Nothing was published." >> "$GITHUB_STEP_SUMMARY"
