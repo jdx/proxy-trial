@@ -1,0 +1,37 @@
+min_version = "2026.9.7"
+
+# Rust is managed by rustup, not mise.
+[tools]
+arbitre = { version = "latest", minimum_release_age = "0s" }
+git-cliff = "latest"
+hk = { version = "latest", minimum_release_age = "0s" }
+usage = { version = "latest", minimum_release_age = "0s" }
+
+[tasks.build]
+run = "cargo build"
+
+[tasks.test]
+run = "cargo test --workspace"
+
+[tasks.lint]
+run = "hk check --all"
+
+[tasks.lint-fix]
+run = "hk fix --all"
+
+[tasks.render]
+description = "Regenerate the usage spec and the command line's docs"
+depends = ["build"]
+run = [
+    "./target/debug/proxy-trial usage > proxy-trial.usage.kdl",
+    "rm -rf docs/cli && mkdir -p docs/cli",
+    "usage generate markdown --multi -f proxy-trial.usage.kdl --out-dir docs/cli --url-prefix .",
+]
+
+[tasks."render:check"]
+description = "Fail when the generated files are stale"
+depends = ["render"]
+run = "test -z \"$(git status --porcelain -- proxy-trial.usage.kdl docs/cli)\""
+
+[tasks.ci]
+depends = ["test", "lint", "render:check"]

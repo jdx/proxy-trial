@@ -1,0 +1,182 @@
+# Publishes a release branch and merges it back into main.
+name: release
+on:
+  push:
+    branches: ["release/**"]
+
+permissions: {}
+
+concurrency:
+  group: release-caller-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # A resolved conflict pushes to the branch again, after the release is out.
+  # That push only runs the tests and then merges the release back.
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="v${GITHUB_REF_NAME#release/}"
+          publish=true
+          tags=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" --jq '.[].ref')
+          if grep -qxF "refs/tags/$tag" <<<"$tags"; then publish=false; fi
+          printf 'tag=%s\npublish=%s\n' "$tag" "$publish" | tee -a "$GITHUB_OUTPUT"
+
+  test:
+    needs: plan
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
+    name: build (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-gnu, os: ubuntu-latest }
+          - { target: aarch64-apple-darwin, os: macos-latest }
+          - { target: x86_64-pc-windows-msvc, os: windows-latest }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and pack
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          rustup target add "$TARGET"
+          cargo build --release --locked --package proxy-trial --target "$TARGET"
+          mkdir dist
+          cd "target/$TARGET/release"
+          if [[ "$TARGET" == *windows* ]]; then
+            7z a "$GITHUB_WORKSPACE/dist/proxy-trial-$TARGET.zip" proxy-trial.exe
+          else
+            tar -czf "$GITHUB_WORKSPACE/dist/proxy-trial-$TARGET.tar.gz" proxy-trial
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: [plan, test, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    # Shared with start-release, so that this release isn't replaced meanwhile.
+    concurrency:
+      group: release-branch
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.plan.outputs.tag }}
+    steps:
+      - name: Stop if the branch was replaced
+        run: |
+          head=$(gh api "repos/$GH_REPO/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)
+          [ "$head" = "$GITHUB_SHA" ] || { echo "::error::$GITHUB_REF_NAME is now at $head"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: git-cliff
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      # Everything is attached before the release goes public.
+      - name: Make the draft
+        run: |
+          tar -xzf dist/proxy-trial-x86_64-unknown-linux-gnu.tar.gz -C "$RUNNER_TEMP"
+          bin="$RUNNER_TEMP/proxy-trial"
+          [ "v$("$bin" --version | awk '{print $NF}')" = "$TAG" ]
+          "$bin" usage > dist/proxy-trial.usage.kdl
+          for shell in bash zsh fish powershell; do
+            "$bin" completion "$shell" > "dist/proxy-trial.$shell"
+          done
+          mise x -- git-cliff --tag "$TAG" --unreleased --strip all > "$RUNNER_TEMP/notes.md"
+          # A run that failed halfway may have left a draft. Only the tag tells
+          # that a release is out, so a draft can go.
+          drafts=$(gh api --paginate "repos/$GH_REPO/releases" \
+            --jq '.[] | select(.draft and .tag_name == env.TAG) | .id')
+          for id in $drafts; do gh api --method DELETE "repos/$GH_REPO/releases/$id"; done
+          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "$TAG" \
+            --notes-file "$RUNNER_TEMP/notes.md" dist/*
+      - uses: jdx/packslip@0143771ed20a611e46ce3df90b8a60655a75af0b # v1.12.2
+        with:
+          tag: ${{ needs.plan.outputs.tag }}
+          artifacts: dist/proxy-trial-*.tar.gz dist/proxy-trial-*.zip
+          bin: proxy-trial
+          resources: |
+            cli-spec/usage=asset:dist/proxy-trial.usage.kdl
+            completion/bash=asset:dist/proxy-trial.bash
+            completion/zsh=asset:dist/proxy-trial.zsh
+            completion/fish=asset:dist/proxy-trial.fish
+            completion/powershell=asset:dist/proxy-trial.powershell
+      - run: gh release edit "$TAG" --draft=false
+
+  finish:
+    needs: [plan, test, publish]
+    if: >-
+      !cancelled() && needs.test.result == 'success' &&
+      (needs.publish.result == 'success' ||
+      (needs.publish.result == 'skipped' && needs.plan.outputs.publish == 'false'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # A newer commit on the branch is merged by its own run, once tested.
+      - name: Stop if the branch has a newer commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)
+          [ "$head" = "$GITHUB_SHA" ] || { echo "::error::$GITHUB_REF_NAME is now at $head"; exit 1; }
+      # With the built-in token, the merge would get no checks on main, and the
+      # next release couldn't start from it.
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/communique/release-finish@41d7732c3bf8d033a0e0206776ab92588ddf03eb # v1.13.0
+        with:
+          token: ${{ steps.app.outputs.token }}

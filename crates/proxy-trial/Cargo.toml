@@ -1,0 +1,13 @@
+[package]
+name = "proxy-trial"
+description = "Says hello. Only exists to test releases"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+# Nothing goes to crates.io until the names are decided.
+publish = false
+
+[dependencies]
+proxy-trial-core.workspace = true
+usage-rs = { version = "8", features = ["completions"] }

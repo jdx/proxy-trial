@@ -1,0 +1,3 @@
+[release]
+version_command = "scripts/prepare-release"
+checks = ["test"]

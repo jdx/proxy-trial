@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Sets the next version for `communique release start`.
+set -euo pipefail
+
+current=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
+if git rev-parse -q --verify "refs/tags/v$current" >/dev/null; then
+  next=$(git cliff --bumped-version)
+  next=${next#v}
+  # Nothing worth a release since the last one.
+  [ "$next" != "$current" ] || exit 0
+else
+  # The version in Cargo.toml was never released, so release it as it is.
+  next=$current
+fi
+
+# Both the workspace's version and the requirement on the library.
+sed -i.bak "s/version = \"${current//./\\.}\"/version = \"$next\"/" Cargo.toml
+rm Cargo.toml.bak
+cargo update --workspace --quiet
+git cliff --tag "v$next" --output CHANGELOG.md
+mise run render
+
+echo "$next" > "$COMMUNIQUE_VERSION_FILE"
+git cliff --tag "v$next" --unreleased --strip all > "$COMMUNIQUE_NOTES_FILE"
