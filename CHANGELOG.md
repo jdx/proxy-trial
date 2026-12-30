@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1] - 2026-12-30
+
+### Other
+
+- add a trial for mail without stored keys (#59)
+- get the release token from octroi (#60)
+
 ## [0.3.0] - 2026-12-30
 
 ### Added
