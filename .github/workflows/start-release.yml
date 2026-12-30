@@ -22,17 +22,14 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      id-token: write # shows octroi which workflow this is
     steps:
       # GitHub starts no workflows for what the built-in token pushes.
-      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
-        id: app
+      - uses: jdx/octroi@060244c053ffc348ea056827116a5f472ddf59ea
+        id: octroi
         with:
-          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.RELEASE_APP_KEY }}
-          permission-checks: read
-          permission-contents: write
-          permission-pull-requests: write
-          permission-statuses: read
+          url: ${{ vars.OCTROI_URL }}
+          rule: release-start
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -42,5 +39,5 @@ jobs:
           cache: false
       - uses: jdx/communique/release-start@41d7732c3bf8d033a0e0206776ab92588ddf03eb # v1.13.0
         with:
-          token: ${{ steps.app.outputs.token }}
+          token: ${{ steps.octroi.outputs.token }}
           replace: ${{ inputs.replace }}
