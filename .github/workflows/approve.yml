@@ -5,10 +5,11 @@ on:
     inputs:
       sha: { required: true }
       conclusion: { required: true, default: success }
-permissions:
-  checks: write
+permissions: {}
 jobs:
   approve:
+    permissions:
+      checks: write
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

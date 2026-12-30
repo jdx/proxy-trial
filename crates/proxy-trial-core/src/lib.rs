@@ -1,0 +1,27 @@
+//! Greetings for `proxy-trial`.
+
+/// Greet someone, or the world if the name is blank.
+///
+/// ```
+/// assert_eq!(proxy_trial_core::greeting("oak"), "Hello, oak!");
+/// ```
+pub fn greeting(name: &str) -> String {
+    let name = name.trim();
+    let name = if name.is_empty() { "world" } else { name };
+    format!("Hello, {name}!")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn greets_by_name() {
+        assert_eq!(greeting(" oak "), "Hello, oak!");
+    }
+
+    #[test]
+    fn greets_the_world_without_a_name() {
+        assert_eq!(greeting("  "), "Hello, world!");
+    }
+}
