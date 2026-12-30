@@ -1,0 +1,20 @@
+name: mail-trial
+
+# Sends one mail through jdx/facteur, without a stored key. Started by hand.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  mail:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    steps:
+      - uses: jdx/facteur@9400e27fd7e05c7a2a218ed6a8b1d6e4838859ee
+        with:
+          url: https://facteur.jdx.dev
+          title: Trial of mail without stored keys
+          text: If you can read this, it works.
