@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { fetch-depth: 0, persist-credentials: false }
-      - run: cargo install --git https://github.com/jdx/communique --rev 2f48e27ad103666dfc8236c1472f746381f9eced --locked --debug
+      - run: cargo install --git https://github.com/jdx/communique --rev c575728d16be6c3e3edb02ab91b6b34fec8758e9 --locked --debug
       - env:
           GITHUB_TOKEN: ${{ github.token }}
           ARGS: ${{ inputs.args }}
