@@ -184,6 +184,28 @@ jobs:
           commit=$(scripts/seal make dist)
           echo "commit=$commit" | tee -a "$GITHUB_OUTPUT"
 
+  # Tells the release site which commit gets published. GitHub only shows it that
+  # this runs on main. The site takes one commit for each run, so this comes after
+  # the checksums. Whoever confirms the release confirms this commit.
+  state:
+    needs: seal
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write # shows the site which workflow this is
+    steps:
+      - env:
+          SITE: https://releases.jdx.dev
+          BRANCH: ${{ inputs.branch }}
+          COMMIT: ${{ needs.seal.outputs.commit }}
+        run: |
+          token=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$SITE" | jq -r .value)
+          jq -n --arg commit "$COMMIT" --arg ref "refs/heads/$BRANCH" \
+            '{commit: $commit, ref: $ref}' |
+            curl --fail-with-body -sS -H "Authorization: Bearer $token" \
+              --data-binary @- "$SITE/api/v1/releases"
+
   # Runs the action exactly as it will be tagged, with the files that go out.
   try-action:
     needs: seal
@@ -212,7 +234,7 @@ jobs:
 
   # crates.io looks at the file that started the run, so it still sees this one.
   publish:
-    needs: [plan, crates, seal, try-action]
+    needs: [plan, crates, seal, state, try-action]
     permissions:
       contents: write
       id-token: write
