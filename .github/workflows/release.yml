@@ -218,7 +218,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: jdx/communique
-          ref: 18e5756dcf60de28ffef5e195f03a2302e6ca696
+          ref: 58b65041ddc2086936446a6b94ffc6cf10fca01f
           persist-credentials: false
       - run: cargo build --release --locked
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
