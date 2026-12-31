@@ -7,6 +7,10 @@ on:
         description: Replace an unpublished release even if its checks passed
         type: boolean
         default: false
+      dry-run:
+        description: Only show what would happen
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -41,3 +45,4 @@ jobs:
         with:
           token: ${{ steps.octroi.outputs.token }}
           replace: ${{ inputs.replace }}
+          dry-run: ${{ inputs.dry-run }}
