@@ -34,7 +34,12 @@ fi
 actual=${actual%% *}
 [ "$actual" = "$expected" ] || { echo "::error::$file is $actual, expected $expected"; exit 1; }
 
-if [ "$ext" = zip ]; then unzip -oq "$file" -d bin; else tar -xzf "$file" -C bin; fi
+# Windows runners have no unzip, and only Windows' own tar reads zip files.
+if [ "$ext" = zip ]; then
+  "$(cygpath "$SYSTEMROOT")/System32/tar.exe" -xf "$file" -C bin
+else
+  tar -xzf "$file" -C bin
+fi
 [ "$(bin/proxy-trial --version | awk '{print $NF}' | tr -d '\r')" = "$version" ]
 if command -v cygpath >/dev/null; then cygpath -w "$PWD/bin"; else echo "$PWD/bin"; fi >> "$GITHUB_PATH"
 echo "Installed proxy-trial $version ($expected)"
