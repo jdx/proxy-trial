@@ -1,4 +1,5 @@
-# Cuts a release from the newest green commit on main, on its own branch.
+# Cuts a release from the newest green commit on main, on its own branch, and
+# starts release.yml for it.
 name: start-release
 on:
   workflow_dispatch:
@@ -14,19 +15,23 @@ on:
 
 permissions: {}
 
-# Shared with publishing, so that a release isn't replaced while it goes out.
-concurrency:
-  group: release-branch
-  cancel-in-progress: false
-
 jobs:
   start:
     if: github.ref == 'refs/heads/main'
+    # Shared with publishing, so that a release isn't replaced while it goes out.
+    # Without a longer queue, a second start would push out a waiting publish.
+    concurrency:
+      group: release-branch
+      cancel-in-progress: false
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
       id-token: write # shows octroi which workflow this is
+    outputs:
+      status: ${{ steps.start.outputs.status }}
+      branch: ${{ steps.start.outputs.branch }}
     steps:
       # GitHub starts no workflows for what the built-in token pushes.
       - uses: jdx/octroi@0434f8ba3aa5d49acdfd54c88392d45c60d6ead9 # main, after v0.1.0
@@ -41,8 +46,27 @@ jobs:
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           cache: false
-      - uses: jdx/communique/release-start@41d7732c3bf8d033a0e0206776ab92588ddf03eb # v1.13.0
+      - uses: jdx/communique/release-start@0dd2c9aaf518638931f9ec44a2cb0b2a9709ef61 # v1.15.0
+        id: start
         with:
           token: ${{ steps.octroi.outputs.token }}
           replace: ${{ inputs.replace }}
           dry-run: ${{ inputs.dry-run }}
+
+  # A run on main, for the commit on the release branch. Repeating this one goes
+  # on with a release that was made but not published.
+  publish:
+    needs: start
+    if: >-
+      needs.start.outputs.status == 'started' || needs.start.outputs.status == 'replaced' ||
+      (needs.start.outputs.status == 'exists' && github.run_attempt > 1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run release.yml --ref main --field "branch=$BRANCH"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ needs.start.outputs.branch }}
