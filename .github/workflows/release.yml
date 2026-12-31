@@ -47,7 +47,7 @@ jobs:
           # The version is only in this file once its files are built.
           sealed=$(jq -r .version action/release.json || true)
           if [ "$publish" = true ] && [ "v$sealed" = "$tag" ]; then
-            echo "::error::$tag has checksums but isn't published. Repeat the failed jobs of the run before this one."
+            echo "::error::$tag has checksums but isn't published. Repeat the failed jobs of the run before this one. Once it is published, repeat this run too: it merges the release back."
             exit 1
           fi
           printf 'tag=%s\npublish=%s\n' "$tag" "$publish" | tee -a "$GITHUB_OUTPUT"

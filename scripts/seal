@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Commits the checksums of the finished files, for the action. That commit gets
-# the tag. It sits on the commit that was built and may only change one file.
+# the tag. Compared with the commit that was built, only one file may differ.
+# If the files were built again before publishing, another such commit follows,
+# so that the branch never needs a force-push.
 #
 #   seal make DIR    writes and pushes the commit, prints its hash
 #   seal check HASH  fails unless HASH is such a commit
