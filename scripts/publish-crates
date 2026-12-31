@@ -1,18 +1,47 @@
 #!/usr/bin/env bash
 # Publishes the crates that crates.io doesn't have yet, so it can be repeated.
+# They must be exactly the ones that were packed and compiled before: SUMS has
+# their checksums. Nothing is compiled here, where the token is.
 set -euo pipefail
 
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
-args=()
-# The program needs the library, so cargo gets both at once and sorts them.
-for crate in proxy-trial-core proxy-trial; do
-  status=$(curl -sS --retry 3 -o /dev/null -w '%{http_code}' -A "$GITHUB_REPOSITORY" \
-    "https://crates.io/api/v1/crates/$crate/$version")
+crates=(proxy-trial-core proxy-trial)
+
+# The checksum on crates.io, or nothing if it doesn't have this version.
+published() {
+  local answer status
+  answer=$(curl -sS --retry 3 -w '\n%{http_code}' -A "$GITHUB_REPOSITORY" \
+    "https://crates.io/api/v1/crates/$1/$version")
+  status=${answer##*$'\n'}
   case $status in
-    200) echo "$crate $version is there already" ;;
-    404) args+=(--package "$crate") ;;
-    *) echo "crates.io answered $status for $crate" >&2 && exit 1 ;;
+    200) jq -r .version.checksum <<<"${answer%$'\n'*}" ;;
+    404) ;;
+    *) echo "crates.io answered $status for $1" >&2 && return 1 ;;
   esac
+}
+expected() {
+  awk -v file="$1-$version.crate" '$2 == file { print $1 }' <<<"$SUMS"
+}
+
+cargo package --workspace --locked --no-verify
+(cd target/package && sha256sum --check --strict <<<"$SUMS")
+
+args=()
+for crate in "${crates[@]}"; do
+  sum=$(published "$crate")
+  if [ -z "$sum" ]; then
+    args+=(--package "$crate")
+  elif [ "$sum" = "$(expected "$crate")" ]; then
+    echo "$crate $version is there already"
+  else
+    echo "::error::crates.io has a different $crate $version" && exit 1
+  fi
 done
-[ ${#args[@]} -gt 0 ] || exit 0
-cargo publish --locked "${args[@]}" "$@"
+# The program needs the library, so cargo gets both at once and sorts them.
+if [ ${#args[@]} -gt 0 ]; then cargo publish --locked --no-verify "${args[@]}"; fi
+
+for crate in "${crates[@]}"; do
+  sum=$(published "$crate")
+  [ "$sum" = "$(expected "$crate")" ] || { echo "::error::crates.io has $sum for $crate"; exit 1; }
+  echo "$crate $version on crates.io is the one that was tested: $sum"
+done

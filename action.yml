@@ -1,0 +1,15 @@
+name: proxy-trial
+description: Installs the proxy-trial of this action's own release. Only exists to test releases
+author: jdx
+inputs:
+  files:
+    description: Folder that already has the release's files, instead of downloading them
+    required: false
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: '"$GITHUB_ACTION_PATH/action/install.sh"'
+      env:
+        FILES: ${{ inputs.files }}
+        GH_TOKEN: ${{ github.token }}
