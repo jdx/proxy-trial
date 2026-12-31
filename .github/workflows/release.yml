@@ -126,6 +126,9 @@ jobs:
     needs: [plan, test, build, crates]
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # The rule asks for this environment. Otherwise `publish`, which has an OIDC
+    # token for something else, could get this job's token too.
+    environment: octroi
     permissions:
       contents: read
       id-token: write # shows octroi which workflow this is
@@ -222,6 +225,8 @@ jobs:
     if: needs.plan.outputs.publish == 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # As in `seal`.
+    environment: octroi
     permissions:
       contents: read
       id-token: write # shows octroi which workflow this is
