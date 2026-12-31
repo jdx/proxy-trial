@@ -22,7 +22,7 @@ jobs:
     permissions:
       actions: read
       id-token: write
-    uses: jdx/facteur/.github/workflows/workflow-failed.yml@2cf2b026e27d02b9c0ed7e3b91791ac4e1996fef
+    uses: jdx/facteur/.github/workflows/workflow-failed.yml@d9bcbaf8071f4b8250d641e4df60551ee3f9a43e
     with:
       url: https://facteur.jdx.dev
       once: true
