@@ -1,0 +1,67 @@
+# Tries communique's release site. It publishes nothing: the jobs of the
+# environment only print the date.
+#
+# `plan` states which commit this run would publish. `first` and `beside` then
+# wait at the same time, and `after` comes later. One confirmation should let
+# all three through.
+name: release-site-trial
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to pretend to publish, such as release/9.9.1
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release-site-trial-${{ github.run_id }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/${{ inputs.branch }}
+          persist-credentials: false
+      - name: State what this run publishes
+        env:
+          SITE: https://releases.jdx.dev
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          token=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$SITE" | jq -r .value)
+          jq -n --arg commit "$(git rev-parse HEAD)" --arg ref "refs/heads/$BRANCH" \
+            '{commit: $commit, ref: $ref}' |
+            curl --fail-with-body -sS -H "Authorization: Bearer $token" \
+              --data-binary @- "$SITE/api/v1/releases"
+
+  first: &job
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: release-site-trial
+    steps:
+      - run: date
+
+  beside: *job
+
+  after:
+    needs: first
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: release-site-trial
+    steps:
+      - run: date
