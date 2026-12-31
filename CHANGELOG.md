@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.2] - 2026-12-31
+
+### Other
+
+- try communique's release-stage and release-publish (#82)
+
 ## [0.5.1] - 2026-12-31
 
 ### Other
