@@ -1,9 +1,9 @@
 {
-  "version": "0.4.1",
-  "built_from": "de90183efd97490e1a71c78ee522e6b4981d3a5c",
+  "version": "0.4.2",
+  "built_from": "dca11f4c5466de441ae67b059cb168def8e7df93",
   "files": {
-    "proxy-trial-aarch64-apple-darwin.tar.gz": "21f91ac6307192b7c2aac123a5975d9f163d6d0ef4fd8224b090ebe7fc39d1e2",
-    "proxy-trial-x86_64-pc-windows-msvc.zip": "527926442da704a2dd64067e3d3e406a7140de41f932e23b51ac38c3d08f2cab",
-    "proxy-trial-x86_64-unknown-linux-gnu.tar.gz": "1bb23c3c87e7a66a6b5af423463e0badaf09ddcc9faaa507d1a511bf3889c289"
+    "proxy-trial-aarch64-apple-darwin.tar.gz": "a5b39af3052a92291aa88fd40485a0983ae7c8f0ed547a81d456bdedb8b1dfb2",
+    "proxy-trial-x86_64-pc-windows-msvc.zip": "23febb406d577b1fb29293ef621955dd4866a69a9b7f09af372113d8f3e28ecd",
+    "proxy-trial-x86_64-unknown-linux-gnu.tar.gz": "c657f6e32bd6d6833af95502bf6d3629286f92759d45d353075130205e547086"
   }
 }
