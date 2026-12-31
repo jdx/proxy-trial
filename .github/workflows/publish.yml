@@ -44,7 +44,7 @@ jobs:
         with:
           name: communique-trial
           path: ${{ runner.temp }}/communique-trial
-      - uses: jdx/communique/release-stage@58b65041ddc2086936446a6b94ffc6cf10fca01f # trial/release-actions
+      - uses: jdx/communique/release-stage@9f0e50cd31f2299fef1ad567affb7f4502e59cad # trial/release-actions
         id: stage
         with:
           branch: ${{ inputs.branch }}
@@ -79,7 +79,7 @@ jobs:
         with:
           name: communique-trial
           path: ${{ runner.temp }}/communique-trial
-      - uses: jdx/communique/release-publish@58b65041ddc2086936446a6b94ffc6cf10fca01f # trial/release-actions
+      - uses: jdx/communique/release-publish@9f0e50cd31f2299fef1ad567affb7f4502e59cad # trial/release-actions
         with:
           token: ${{ github.token }}
           branch: ${{ inputs.branch }}
