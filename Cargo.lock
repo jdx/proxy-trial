@@ -13,7 +13,7 @@ dependencies = [
 
 [[package]]
 name = "proxy-trial"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "proxy-trial-core",
  "usage-rs",
@@ -21,7 +21,7 @@ dependencies = [
 
 [[package]]
 name = "proxy-trial-core"
-version = "0.4.0"
+version = "0.4.1"
 
 [[package]]
 name = "quote"
