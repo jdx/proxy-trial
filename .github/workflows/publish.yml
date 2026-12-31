@@ -115,11 +115,4 @@ jobs:
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.crates-io.outputs.token }}
           SUMS: ${{ inputs.crates }}
-      # For one trial release: stops once after the crates are out, to see how a
-      # release that failed halfway goes on.
-      - name: Stop halfway, only the first time
-        if: github.run_attempt == 1
-        run: |
-          echo "::error::This trial stops here once. Repeat the failed jobs."
-          exit 1
       - run: gh release edit "$TAG" --draft=false
