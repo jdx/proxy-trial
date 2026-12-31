@@ -10,7 +10,8 @@ pub fn greeting(name: &str) -> String {
     let name = name
         .trim()
         .trim_end_matches(|c: char| c == '!' || c.is_whitespace());
-    let name = if name.is_empty() { "world" } else { name };
+    let name = name.split_whitespace().collect::<Vec<_>>().join(" ");
+    let name = if name.is_empty() { "world" } else { &name };
     format!("Hello, {name}!")
 }
 
@@ -21,6 +22,11 @@ mod tests {
     #[test]
     fn greets_by_name() {
         assert_eq!(greeting(" oak "), "Hello, oak!");
+    }
+
+    #[test]
+    fn greets_with_single_spaces() {
+        assert_eq!(greeting("red   oak"), "Hello, red oak!");
     }
 
     #[test]
