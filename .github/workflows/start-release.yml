@@ -53,13 +53,11 @@ jobs:
           replace: ${{ inputs.replace }}
           dry-run: ${{ inputs.dry-run }}
 
-  # A run on main, for the commit on the release branch. Repeating this one goes
-  # on with a release that was made but not published.
+  # A run on main, for the commit on the release branch. A release that was there
+  # already is left alone. If this job fails, repeat only the failed job.
   publish:
     needs: start
-    if: >-
-      needs.start.outputs.status == 'started' || needs.start.outputs.status == 'replaced' ||
-      (needs.start.outputs.status == 'exists' && github.run_attempt > 1)
+    if: needs.start.outputs.status == 'started' || needs.start.outputs.status == 'replaced'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
