@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.2] - 2026-12-31
+
+### Fixed
+
+- greet names with single spaces (#72)
+
 ## [0.4.1] - 2026-12-31
 
 ### Fixed
