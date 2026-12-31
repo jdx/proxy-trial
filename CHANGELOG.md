@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.1] - 2026-12-31
+
+### Fixed
+
+- make the action work on Windows (#68)
+- *(ci)* let only the jobs that need octroi's token get it (#69)
+
+### Other
+
+- try the newest version of facteur's failure mails (#66)
+- move octroi to a commit that tries again when revoking fails (#70)
+
 ## [0.4.0] - 2026-12-31
 
 ### Added
