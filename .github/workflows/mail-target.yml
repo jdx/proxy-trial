@@ -1,0 +1,22 @@
+name: mail-target
+
+# Passes or fails as asked, to try the failure mails of notify-failure.yml.
+on:
+  workflow_dispatch:
+    inputs:
+      fail:
+        description: Fail on purpose
+        type: boolean
+        default: true
+
+permissions: {}
+
+jobs:
+  target:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail if asked to
+        env:
+          FAIL: ${{ inputs.fail }}
+        run: test "$FAIL" != true

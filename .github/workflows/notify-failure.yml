@@ -1,0 +1,29 @@
+name: notify-failure
+
+# Trial of facteur's shared workflow: one mail when mail-target fails, and no
+# more until it has passed again. Started by hand, it sends a test mail.
+# read-only token and no checkout
+# arbitre ignore=dangerous-triggers
+on:
+  workflow_run:
+    workflows: [mail-target]
+    types: [completed]
+  workflow_dispatch:
+
+permissions: {}
+
+# Each run on its own: the shared workflow puts those that matter in a queue.
+concurrency:
+  group: ${{ github.workflow }}-caller-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    permissions:
+      actions: read
+      id-token: write
+    uses: jdx/facteur/.github/workflows/workflow-failed.yml@d9bcbaf8071f4b8250d641e4df60551ee3f9a43e
+    with:
+      url: https://facteur.jdx.dev
+      once: true
+      text: This is only a trial. Nothing is broken.
