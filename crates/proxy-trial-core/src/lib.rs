@@ -14,6 +14,15 @@ pub fn greeting(name: &str) -> String {
     format!("Hello, {name}!")
 }
 
+/// Say goodbye to someone.
+///
+/// ```
+/// assert_eq!(proxy_trial_core::farewell("oak"), "Goodbye, oak!");
+/// ```
+pub fn farewell(name: &str) -> String {
+    greeting(name).replacen("Hello", "Goodbye", 1)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
