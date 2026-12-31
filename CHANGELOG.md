@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1] - 2026-12-31
+
+### Other
+
+- remove the step that stops a release halfway (#78)
+- publish releases from main (#80)
+
 ## [0.5.0] - 2026-12-31
 
 ### Added
