@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.3] - 2026-12-31
+
+### Other
+
+- end the trial of communique's release actions (#84)
+- try communique's release site with a harmless workflow (#85)
+- tell the release site which commit gets published (#87)
+
 ## [0.5.2] - 2026-12-31
 
 ### Other
