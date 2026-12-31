@@ -44,7 +44,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: jdx/communique
-          ref: 5cd8a75f707b99c75d5020550dfe755700bd6526 # https://github.com/jdx/communique/pull/597
+          ref: 6179198f1d111407edd056072eee2e2e1fae74ae # https://github.com/jdx/communique/pull/597
           persist-credentials: false
       - run: |
           cargo build --release --locked
