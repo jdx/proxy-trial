@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0] - 2026-12-31
+
+### Added
+
+- add an action that pins the program's checksums (#65)
+
+### Other
+
+- create new crates through crate-starter (#62)
+- remove the new-crate workflow (#63)
+- try facteur's failure mails (#64)
+
 ## [0.3.1] - 2026-12-30
 
 ### Other
