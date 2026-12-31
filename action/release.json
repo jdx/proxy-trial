@@ -1,0 +1,9 @@
+{
+  "version": "0.4.0",
+  "built_from": "de75bccaa93a1b063b9de18dd9083412c591d5d9",
+  "files": {
+    "proxy-trial-aarch64-apple-darwin.tar.gz": "3e40586ac23dd51d49b2efccd925427e5d6585bc68a510991818ca6dffb446f5",
+    "proxy-trial-x86_64-pc-windows-msvc.zip": "f9a34d6779d899eb993743baed36ac9946f427ab752d07767294ecc496571454",
+    "proxy-trial-x86_64-unknown-linux-gnu.tar.gz": "272551dffff9e7eac42a82d6f4ed4ca8f919b13478d4e7f7fe04d2e4b69e2d6f"
+  }
+}
