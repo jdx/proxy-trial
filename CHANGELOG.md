@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.0] - 2026-12-31
+
+### Added
+
+- say goodbye from the library (#73)
+
+### Other
+
+- require Rust 1.92 (#74)
+- let start-release only show what it would do (#77)
+- stop the next release once after its crates are out (#75)
+
 ## [0.4.2] - 2026-12-31
 
 ### Fixed
