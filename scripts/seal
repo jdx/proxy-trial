@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Commits the checksums of the finished files, for the action. That commit gets
+# the tag. It sits on the commit that was built and may only change one file.
+#
+#   seal make DIR    writes and pushes the commit, prints its hash
+#   seal check HASH  fails unless HASH is such a commit
+#
+# BUILT is the commit that was built, BRANCH the release branch.
+set -euo pipefail
+
+lock=action/release.json
+
+check() {
+  git merge-base --is-ancestor "$BUILT" "$1" \
+    || { echo "::error::$1 isn't based on $BUILT" >&2; return 1; }
+  local changed
+  changed=$(git diff --name-only "$BUILT" "$1")
+  if [ "$changed" != "$lock" ]; then
+    echo "::error::$1 changes more than $lock: ${changed//$'\n'/ }" >&2
+    return 1
+  fi
+  [ "$(git show "$1:$lock" | jq -r .built_from)" = "$BUILT" ]
+}
+
+make() {
+  local version head new
+  version=${BRANCH#release/}
+  git fetch -q origin "refs/heads/$BRANCH"
+  head=$(git rev-parse FETCH_HEAD)
+  new=$(cd "$1" && sha256sum -- * | jq -Rn --arg version "$version" --arg built_from "$BUILT" \
+    '{version: $version, built_from: $built_from,
+      files: ([inputs | capture("^(?<value>[0-9a-f]{64})  (?<key>.+)$")] | from_entries)}')
+
+  if [ "$head" != "$BUILT" ]; then
+    # An earlier attempt was here, or somebody else.
+    check "$head"
+    if [ "$(git show "$head:$lock")" = "$new" ]; then
+      echo "$head"
+      return
+    fi
+  fi
+  git switch -q --detach "$head"
+  printf '%s\n' "$new" > "$lock"
+  git add "$lock"
+  # communique only recognizes a release whose commit names its parent.
+  git commit -qm "chore: release $version, checksums" -m "Release-source: $head"
+  git push -q origin "HEAD:refs/heads/$BRANCH"
+  git rev-parse HEAD
+}
+
+"$@"

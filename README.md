@@ -14,6 +14,12 @@ proxy-trial hello oak
 | `proxy-trial-core` | The library, so that publishing has an order to get right |
 | `proxy-trial` | The program |
 
+The action in this repository installs the program of its own release:
+
+```yaml
+- uses: jdx/proxy-trial@<commit>
+```
+
 ```sh
 mise run test
 mise run lint
