@@ -1,0 +1,138 @@
+# Tries communique's review before a release. It publishes nothing.
+#
+# On a pull request it only shows what a review would read. Started by hand, it
+# can ask Claude, and send the report to the release site. The report itself is
+# never shown here, because this log is public.
+name: release-review-trial
+on:
+  pull_request:
+    paths: [.github/workflows/release-review-trial.yml]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to pretend to publish, such as release/9.9.1
+        required: true
+        type: string
+      claude:
+        description: How to pay for Claude. "none" only shows what would be read
+        type: choice
+        options: [none, api, subscription, "api,subscription"]
+        default: none
+      site:
+        description: Use the release site
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: release-review-trial-${{ github.run_id }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # The command isn't released yet. This job has no secrets.
+  program:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: jdx/communique
+          ref: 1155bc709d2ecb5b3b1fc476dbaf1b5eabcfd42c # https://github.com/jdx/communique/pull/597
+          persist-credentials: false
+      - run: |
+          cargo build --release --locked
+          mkdir dist
+          cp target/release/communique action/review.sh action/install-claude.sh dist/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: program
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 3
+
+  # Says which commit this run would publish.
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      commit: ${{ steps.commit.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.branch && format('refs/heads/{0}', inputs.branch) || github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - id: commit
+        run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - if: inputs.site
+        env:
+          SITE: https://releases.jdx.dev
+          BRANCH: ${{ inputs.branch }}
+          COMMIT: ${{ steps.commit.outputs.commit }}
+        run: |
+          token=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$SITE" | jq -r .value)
+          jq -n --arg commit "$COMMIT" --arg ref "refs/heads/$BRANCH" '{commit: $commit, ref: $ref}' |
+            curl --fail-with-body -sS -H "Authorization: Bearer $token" \
+              --data-binary @- "$SITE/api/v1/releases"
+
+  review:
+    needs: [program, plan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Holds the token of the subscription. Without Claude, no environment is used.
+    environment: ${{ contains(inputs.claude, 'subscription') && 'review' || '' }}
+    permissions:
+      contents: read
+      id-token: write # signs in to the site and to Claude
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: program
+          path: ${{ runner.temp }}/program
+      - run: chmod +x "$RUNNER_TEMP"/program/*
+      - name: Show what would be read
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          COMMIT: ${{ needs.plan.outputs.commit }}
+          SITE: ${{ inputs.site && 'https://releases.jdx.dev' || '' }}
+        run: '"$RUNNER_TEMP/program/communique" review "$COMMIT" --dry-run ${SITE:+--site "$SITE"} | tee -a "$GITHUB_STEP_SUMMARY"'
+      - id: claude
+        if: contains(inputs.claude, 'subscription')
+        run: '"$RUNNER_TEMP/program/install-claude.sh"'
+      - id: review
+        if: inputs.claude && inputs.claude != 'none'
+        env:
+          COMMUNIQUE: ${{ runner.temp }}/program/communique
+          CLAUDE_DIR: ${{ steps.claude.outputs.path }}
+          GITHUB_TOKEN: ${{ github.token }}
+          INPUT_COMMIT: ${{ needs.plan.outputs.commit }}
+          INPUT_SITE: ${{ inputs.site && 'https://releases.jdx.dev' || '' }}
+          INPUT_CLAUDE: ${{ inputs.claude }}
+          INPUT_MAX_COST: "2"
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: '"$RUNNER_TEMP/program/review.sh" run'
+      # Only numbers of files, no findings.
+      - if: always() && steps.review.outputs.path
+        env:
+          REPORT: ${{ steps.review.outputs.path }}
+        run: |
+          if [[ -f $REPORT ]]; then
+            jq -r '"\(.state): \(.read | length) read, \(.unread | length) not read"' "$REPORT" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
