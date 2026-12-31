@@ -144,7 +144,7 @@ jobs:
           path: dist
           merge-multiple: true
       # With the built-in token, the new commit would get no checks.
-      - uses: jdx/octroi@060244c053ffc348ea056827116a5f472ddf59ea
+      - uses: jdx/octroi@0434f8ba3aa5d49acdfd54c88392d45c60d6ead9 # main, after v0.1.0
         id: octroi
         with:
           url: ${{ vars.OCTROI_URL }}
@@ -240,7 +240,7 @@ jobs:
           [ "$head" = "$GITHUB_SHA" ] || { echo "::error::$GITHUB_REF_NAME is now at $head"; exit 1; }
       # With the built-in token, the merge would get no checks on main, and the
       # next release couldn't start from it.
-      - uses: jdx/octroi@060244c053ffc348ea056827116a5f472ddf59ea
+      - uses: jdx/octroi@0434f8ba3aa5d49acdfd54c88392d45c60d6ead9 # main, after v0.1.0
         id: octroi
         with:
           url: ${{ vars.OCTROI_URL }}

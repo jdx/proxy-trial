@@ -25,7 +25,7 @@ jobs:
       id-token: write # shows octroi which workflow this is
     steps:
       # GitHub starts no workflows for what the built-in token pushes.
-      - uses: jdx/octroi@060244c053ffc348ea056827116a5f472ddf59ea
+      - uses: jdx/octroi@0434f8ba3aa5d49acdfd54c88392d45c60d6ead9 # main, after v0.1.0
         id: octroi
         with:
           url: ${{ vars.OCTROI_URL }}
