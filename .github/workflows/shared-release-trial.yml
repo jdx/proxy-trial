@@ -1,0 +1,42 @@
+# Temporary: tries communique's shared workflows. It publishes nothing. Nobody
+# confirms the job that waits, and the run is cancelled then.
+name: shared-release-trial
+on:
+  workflow_dispatch:
+    inputs:
+      which:
+        type: choice
+        options: [crates, claims]
+        required: true
+
+permissions: {}
+
+jobs:
+  # v0.5.3 is out already, and this token can only read. Without a site, there is
+  # no review.
+  crates:
+    if: inputs.which == 'crates' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      id-token: write
+      issues: read
+      pull-requests: read
+    uses: jdx/communique/.github/workflows/shared-crates.yml@d5b5fc7b25ee6675ec8435a84a1e01b7221f0918 # main
+    with:
+      branch: release/0.5.3
+      commit: 966af2b090e97d172b190ed913b7858e061b449b
+      tag: v0.5.3
+      publish: true
+      anthropic-federation-rule-id: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+      anthropic-organization-id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+    secrets:
+      token: ${{ github.token }}
+
+  claims:
+    if: inputs.which == 'claims' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      id-token: write
+    uses: jdx/communique/.github/workflows/shared-trial.yml@335cae959f8b4775eb9f22449a390576e8375cd7 # temporary branch
+    secrets:
+      token: ${{ github.token }}
